@@ -1,0 +1,5 @@
+[
+  {"capability": "code", "source": "github", "outcome": "preserve", "status": "imported", "next_action": "Verify game loads"},
+  {"capability": "assets", "source": "original published game", "outcome": "preserve public asset URLs", "status": "pending verification", "next_action": "Check browser loads"},
+  {"capability": "database/auth/providers", "source": "inspection", "outcome": "none detected", "status": "not applicable", "next_action": null}
+]
