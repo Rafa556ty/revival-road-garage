@@ -27,7 +27,7 @@ const DOOR_TUNE = {
     laferrari: { weldedContour: true },
     "chiron-ss300": { cleanContours: true, depth: .3, reach: .14, pad: .035, sliceShare: .3, interiorLimit: -.67 },
     chiron: { weldedChiron: true },
-    "huracan-evo": { depth: .37 },
+    "huracan-evo": { depth: .37, fixedRearGlass: true, rearGlassFrom: .2 },
     "mustang-rtr": { cleanContours: true, depth: .43, reach: .18, sliceShare: .3 }
 };
 // Where the start button sits, as an offset from the driver's eyes.
@@ -392,8 +392,8 @@ function findDoorParts(s3, eye, dims, kind, tune = {}) {
         let sp;
         for (let t = 0; t < tris; t++) {
             const i0 = idx ? idx[t * 3] : t * 3, i1 = idx ? idx[t * 3 + 1] : t * 3 + 1, i2 = idx ? idx[t * 3 + 2] : t * 3 + 2, r = root[i0];
-            // The rear quarter pane is a separate fixed shell, not door glass.
-            if (tune.fixedRearGlass && item.clear && cmin[r] > .05) { rest.push(i0, i1, i2); continue; }
+            // The rear quarter pane and its black surround are separate fixed shells, not door glass.
+            if (tune.fixedRearGlass && (item.clear || /glass_surr/i.test(mesh.material.name)) && cmin[r] > (tune.rearGlassFrom ?? .05)) { rest.push(i0, i1, i2); continue; }
             if (tune.interiorLimit && /interior|cabin/i.test(mesh.name + ` ` + mesh.material.name) && (sp ??= splitter(mesh.geometry, local, n))) {
                 let poly = [i0, i1, i2];
                 for (const dist of [i => sp.Z(i) - edgeAt(zF, sp.Y(i)), i => edgeAt(zR, sp.Y(i)) - sp.Z(i), i => sp.Y(i) - env.ymin, i => env.ymax - sp.Y(i), i => tune.interiorLimit - sp.X(i)]) {
@@ -974,6 +974,7 @@ export async function runLobby({ scene: s3, audio, surface, car: carKey, eyes, l
     const found = findDoorParts(s3, eye, dims, kind, { ...DOOR_TUNE[carKey], ...(window.__doorDebug ? { debug: window.__doorDebug } : null) });
     if (found) dims.doorFront = found.env.zmin, dims.doorRear = found.env.zmax;
     const door = buildDoor(s3, found?.parts ?? scan.parts, dims, kind, eye, found ? null : scan.jamb, found?.env, DOOR_TUNE[carKey]);
+    if (window.__dev) window.__lobbyDev = { s3, door, found, dims, eye, carKey }; // localhost-only debug hook
     const buttonStyle = BUTTON_STYLE[carKey] ?? (FLIP.has(carKey) ? `lambo` : `plain`);
     const skipParts = new Set;
     for (const w of s3.playerWheels) w.mesh.traverse(o => skipParts.add(o));
